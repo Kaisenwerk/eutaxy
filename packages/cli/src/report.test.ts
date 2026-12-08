@@ -1,4 +1,4 @@
-import { mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterAll, describe, expect, test } from "vitest";
@@ -13,7 +13,13 @@ afterAll(() => rmSync(scratch, { recursive: true, force: true }));
 
 async function report(
   dir: string,
-  extra: { seed?: string; provers?: readonly string[]; json?: boolean; budgetMs?: number } = {},
+  extra: {
+    seed?: string;
+    provers?: readonly string[];
+    json?: boolean;
+    budgetMs?: number;
+    goals?: boolean;
+  } = {},
 ): Promise<{ code: number; stdout: string; stderr: string }> {
   let stdout = "";
   let stderr = "";
@@ -24,6 +30,7 @@ async function report(
     ...(extra.seed === undefined ? {} : { seed: extra.seed }),
     ...(extra.provers === undefined ? {} : { provers: extra.provers }),
     ...(extra.budgetMs === undefined ? {} : { moduleBudgetMs: extra.budgetMs }),
+    ...(extra.goals === undefined ? {} : { goals: extra.goals }),
     stdout: (t) => {
       stdout += t;
     },
@@ -104,6 +111,41 @@ describe("eutaxy report", () => {
     expect(only).toMatchObject({ property: "same", kind: "UNKNOWN", cause: "unavailable" });
     expect(only?.reason).toContain("did not load in Node");
     expect(only?.reason).toContain("cloudflare:");
+  });
+
+  test("a goal file stands when Lean gives no answer: only an answer says which goals are open", async () => {
+    const dir = join(scratch, "goals-without-lean");
+    mkdirSync(dir);
+    writeFileSync(
+      join(dir, "domain.ts"),
+      "export function f(x: number): number { return x > 0 ? 1 : 0; }\n",
+    );
+    writeFileSync(
+      join(dir, "domain.props.ts"),
+      'import { forall } from "eutaxy/spec";\nimport { f } from "./domain.ts";\nexport const bit = forall(f, { ensures: (x) => f(x) === 0 || f(x) === 1 });\n',
+    );
+    const goalFile = join(dir, "domain.props.goals.lean");
+    const earlier = "-- the goals an earlier run wrote\n";
+    writeFileSync(goalFile, earlier);
+    // Where the engine looks for Lean: Eutaxy's cache, the user's elan, and the PATH.
+    const lookup = ["EUTAXY_CACHE_DIR", "ELAN_HOME", "PATH"] as const;
+    const saved = lookup.map((name) => process.env[name]);
+    for (const name of lookup) process.env[name] = join(dir, "nothing-here");
+    try {
+      const r = await report(dir, { provers: ["lean"], goals: true });
+      expect(r.code, r.stderr).toBe(0);
+      expect(r.stdout).toContain("unavailable");
+    } finally {
+      lookup.forEach((name, i) => {
+        const value = saved[i];
+        if (value === undefined) delete process.env[name];
+        else process.env[name] = value;
+      });
+    }
+    expect(
+      existsSync(goalFile) ? readFileSync(goalFile, "utf8") : "(deleted)",
+      "a run in which Lean did not answer (missing, or out of time) must leave the goal file alone: it does not know which goals are open",
+    ).toBe(earlier);
   });
 
   test("a spec file may import its module as ./domain, ./domain.js or ./domain.ts", async () => {

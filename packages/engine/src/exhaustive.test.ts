@@ -25,7 +25,12 @@ import type {
 import { describe, expect, test } from "vitest";
 import { virtualEpoch } from "./clock.ts";
 import { explore } from "./explore.ts";
-import { buggyConsumer, checkThenInsertConsumer, createFakePlatform } from "./fake-platform.ts";
+import {
+  buggyConsumer,
+  checkThenInsertConsumer,
+  createFakePlatform,
+  type FakeHandler,
+} from "./fake-platform.ts";
 import { replayRun } from "./once.ts";
 import { InjectedEffectError } from "./run.ts";
 
@@ -421,5 +426,24 @@ describe("exhaustive exploration finds what seeded exploration finds", () => {
     expect(verdict.kind).toBe("BOUNDED");
     expect(verdict.reached.exhaustive?.complete).toBe(true);
     expect(verdict.reached.exhaustive?.schedules).toBeGreaterThan(1);
+  });
+
+  test("a strand that awaits a thousand times before its first effect has every schedule run", async () => {
+    const why =
+      "a decision waits for a turn of the real event loop: only that shows the microtasks are done, and a count of hops cuts a long strand off before it parks";
+    const awaitsFirst: FakeHandler = async (message, env) => {
+      for (let i = 0; i < 1000; i++) await Promise.resolve();
+      await checkThenInsertConsumer(message, env);
+    };
+    const schedules = async (handler: FakeHandler) => {
+      const verdict = await explore(
+        queueSpec(2, 0),
+        createFakePlatform(handler, { idempotent: true, concurrent: true }),
+        { seed: 0, exhaustive: true, leakCheckRuns: 0 },
+      );
+      expect(verdict.kind, why).toBe("BOUNDED");
+      return verdict.kind === "BOUNDED" ? verdict.reached.exhaustive?.schedules : undefined;
+    };
+    expect(await schedules(awaitsFirst), why).toBe(await schedules(checkThenInsertConsumer));
   });
 });
