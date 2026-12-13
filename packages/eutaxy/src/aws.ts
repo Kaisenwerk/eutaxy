@@ -26,3 +26,6 @@ export {
   sqsDelete,
   type TableSpec,
 } from "@eutaxy/aws";
+// What defineAwsScenario returns: without it here, a scenario module's declaration cannot name its
+// default export's type (TS2883 from TypeScript 7.1).
+export type { ScenarioSpec } from "@eutaxy/core";

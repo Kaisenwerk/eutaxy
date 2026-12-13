@@ -8,7 +8,7 @@ outline: 2
 
 # `eutaxy/aws`
 
-`import { … } from "eutaxy/aws";` 12 functions and values, 13 types; each links to the file that declares it.
+`import { … } from "eutaxy/aws";` 12 functions and values, 14 types; each links to the file that declares it.
 
 ## Functions, classes and values
 
@@ -121,6 +121,12 @@ A type alias, not an interface, so it satisfies PlatformData's JSON index signat
 `interface LambdaContext`
 
 The context object Lambda passes beside the event: the request id, the function's identity and its remaining time. [Source](https://github.com/Kaisenwerk/eutaxy/blob/main/packages/aws/src/lambda.ts)
+
+### `ScenarioSpec`
+
+`interface ScenarioSpec`
+
+A scenario as plain data: the Worker, the drive, the setup, the externals, the invariants and the bounds, which `defineScenario` (or a platform's equivalent) builds and validates. [Source](https://github.com/Kaisenwerk/eutaxy/blob/main/packages/core/src/scenario.ts)
 
 ### `SqsBatchResponse`
 

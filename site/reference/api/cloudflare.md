@@ -8,7 +8,7 @@ outline: 2
 
 # `eutaxy/cloudflare`
 
-`import { … } from "eutaxy/cloudflare";` 51 functions and values, 39 types; each links to the file that declares it.
+`import { … } from "eutaxy/cloudflare";` 51 functions and values, 40 types; each links to the file that declares it.
 
 ## Functions, classes and values
 
@@ -475,6 +475,12 @@ A type alias, not an interface, so it is assignable to the JSON shape of `Platfo
 `interface RpcDrive`
 
 Drive a `WorkerEntrypoint` of the Worker with these method calls, one invocation per attempt, the entrypoint constructed anew for each. [Source](https://github.com/Kaisenwerk/eutaxy/blob/main/packages/cloudflare/src/scenario.ts)
+
+### `ScenarioSpec`
+
+`interface ScenarioSpec`
+
+A scenario as plain data: the Worker, the drive, the setup, the externals, the invariants and the bounds, which `defineScenario` (or a platform's equivalent) builds and validates. [Source](https://github.com/Kaisenwerk/eutaxy/blob/main/packages/core/src/scenario.ts)
 
 ### `ScriptedObjectSetup`
 
