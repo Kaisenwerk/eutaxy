@@ -1,7 +1,8 @@
 /**
  * The engine's library setting is pure ECMAScript, so the host globals it
- * patches are declared here, minimally, as a declare-only script (a .d.ts
- * is not seen as global by TypeScript 7's build mode). At runtime they
+ * patches are declared here, minimally, as a declare-only script: a .ts,
+ * not a .d.ts, so that it is type-checked (skipLibCheck skips .d.ts files)
+ * and linted (.gitignore keeps .d.ts files out of src). At runtime they
  * come from workerd or Node. Nothing imports this file.
  */
 

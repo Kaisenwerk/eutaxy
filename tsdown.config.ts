@@ -24,8 +24,7 @@ export default defineConfig({
   target: "node24",
   dts: { tsconfig: "tsconfig.dts.json" },
   clean: true,
-  deps: { alwaysBundle: [/^@eutaxy\//] },
-  external: [/^typescript(\/|$)/],
+  deps: { alwaysBundle: [/^@eutaxy\//], neverBundle: [/^typescript(\/|$)/] },
   outputOptions: {
     banner: (chunk) => (chunk.name === "bin" ? "#!/usr/bin/env node" : ""),
   },
