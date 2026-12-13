@@ -233,13 +233,15 @@ a new phase's gate is built where its tests will stay.
 Notes on releases along the way:
 - `0.19.0` closes v0.19; the patch work after it ships as `0.19.x`, and
   the next minor opens with v0.20.
-- `0.9.0` needs TypeScript 7.1 in the project (`typescript@7.1.0-beta`
-  until the release on 2026-11-24, then the release): the spec reader runs
-  the project's compiler. The reader follows the compiler's own releases
-  (the beta, the release candidate on 2026-11-10, the release) and is
-  pinned to each in turn. `readSpecs` takes the module's path
-  (`modulePath`, and `specPath`) in place of the import specifiers it used
-  to match by; the import is resolved by the compiler.
+- `0.9.0` needs TypeScript 7.1 in the project (`typescript@7.1.1-rc`
+  until the release, then the release): the spec reader runs the
+  project's compiler. The reader follows the compiler's own releases (the
+  beta, the release candidate `7.1.1-rc`, the release) and is pinned to
+  each in turn; its peer range starts at the pinned one, because a
+  `7.1.0-beta` floor does not admit a prerelease of `7.1.1`. `readSpecs`
+  takes the module's path (`modulePath`, and `specPath`) in place of the
+  import specifiers it used to match by; the import is resolved by the
+  compiler.
 - `0.6.0` removed `checkSpecModule`, `lemmaBool`, `lemmaUnresolved` and
   `ModulePredicates` from the public facade (internal to `eutaxy check` since
   `0.5.1`) and `QueueHandler` from `eutaxy/cloudflare` (the former name of
