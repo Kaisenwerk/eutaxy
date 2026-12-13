@@ -81,7 +81,9 @@ every contribution.
     when its gate passes in CI.
 16. **Open source hygiene.** Apache-2.0 license, `README`, `CONTRIBUTING`,
     `CHANGELOG`, and a code of conduct live at the repo root. Nothing private
-    (keys, account ids, internal URLs, local notes) ever enters the repo.
+    (keys, account ids, internal URLs, local notes) ever enters the repo,
+    and neither does the name of a private system Eutaxy is built against:
+    its code enters only as a generic shape under neutral names.
 
 ## 4. Repository layout
 

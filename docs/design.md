@@ -89,7 +89,10 @@ Every verdict carries provenance: seed, bounds reached and schedule-point
 count for simulation; engine name, version and assumptions for proofs.
 Assumptions include opaque callees, the platform model, declared externals,
 and engine-level choices such as how `number` is modelled, reported as the
-engine states them. `CONFLICT` is never resolved automatically.
+engine states them. `CONFLICT` is never resolved automatically: a
+disagreement means one of the models is wrong about the code, which is what
+the user needs to see, and a proof is over a model while the simulator's
+counterexample is over the code, so neither side counts as the stronger.
 
 An `UNSUPPORTED` verdict that a run reached carries that run's schedule
 too: its seed and faults, and the turns an exhaustive run picked. A
@@ -188,8 +191,8 @@ tests run in.
   `crypto.randomUUID`, `crypto.getRandomValues`, `performance.now`, timers,
   and later `fetch`); schedulers draw randomness from `core`'s PRNG and
   nothing else.
-- `core` and `engine` never import provers; the CLI loads engines from
-  config.
+- `core` and `engine` never import provers; the CLI loads the engines
+  `--prover` names.
 - The spec surface is the one interface `spec`, `prover`, the engines and
   the CLI share: `spec` holds its shape, `prover` reads and checks it, the
   engines translate it, the CLI finds it. A change to that interface
@@ -211,7 +214,8 @@ Users write one spec per pure function and one spec file per scenario;
 Eutaxy derives every check from those two sources.
 
 **Function specs** are TypeScript, in a spec file beside each pure core
-module: `decide.ts` has `decide.props.ts`, and a scenario's `specs` names
+module: `decide.ts` has `decide.props.ts` (not `.spec.ts`, which Vitest's
+default test glob would run as a test file), and a scenario's `specs` names
 the modules. A spec file imports the module and `eutaxy/spec` and exports
 one property per named export. `forall(f, { when, ensures })` quantifies
 over the parameter types of `f`: `ensures` is the claim and the optional
@@ -1031,7 +1035,11 @@ decides by its functions and holds no such decision of its own.
   binding, a D1 database, an R2 bucket, a Workflow binding and a Durable
   Object namespace are the Worker's own proxies for them, resolved when
   first used (reading one off `env`, preparing a statement, or getting a
-  stub does nothing), and a binding of a kind the model does not cover is the
+  stub does nothing; the view finds a binding by its name, not by the
+  identity of the binding object, which workerd does not promise is the
+  same in the object's env as in the test's, and it hands out the Worker's
+  own proxies rather than a second set, since two proxies over one store
+  would keep two records of it), and a binding of a kind the model does not cover is the
   Worker's stand-in for it, whose every call is refused and makes the
   run `UNSUPPORTED`, never passed on. A call the object makes through one is an
   effect of the invocation its code is running as (the call it is
@@ -1116,7 +1124,10 @@ decides by its functions and holds no such decision of its own.
   itself and the runtime's `DurableObject`, which hands its constructor
   the view over `env`: `this.env` is the scenario's from the
   constructor's first line, so a call it makes through a service binding
-  is answered and recorded as any of the object's is. And what the
+  is answered and recorded as any of the object's is. The base passes
+  `env` through untouched while nothing is being simulated: the swap stays
+  on the class, and the differential corpus's raw side constructs the same
+  classes against the real bindings. And what the
   constructor does behind its input gate (`blockConcurrencyWhile`,
   wrapped on the state's prototype) runs as the object's code while the
   call is on its way in (`RunHooks.hostEntering`): its timers are
@@ -1704,7 +1715,13 @@ The test stores what it returns in its Vitest task meta, and the CLI reads it ba
 reporter: nothing depends on console output. The CLI then prints the text
 report or the JSON report, writes `<name>.regression.test.ts` on a
 violation, removes `.eutaxy/`, and exits 0, 1 or 2 for `BOUNDED`,
-`VIOLATED` or `UNSUPPORTED`. Vitest fails a run on any error nothing
+`VIOLATED` or `UNSUPPORTED`. A spec verdict sets the code too: `REFUTED`
+and `CONFLICT` exit 1, as `VIOLATED` does, and `UNKNOWN` never fails a
+check or a report, so installing an engine or widening a spec cannot fail
+a build. Exit 3 is kept for what must be fixed before any verdict means
+anything: no spec file, one that cannot be read, an unknown engine, a
+malformed command line, a run that broke. `eutaxy report` exits by the
+same codes. Vitest fails a run on any error nothing
 handled (a promise the Worker leaves rejected, say) even when every test
 passed, while Cloudflare's runtime only logs such an error and goes on.
 So when those errors are the run's only fault (every test passed, no file
@@ -2001,6 +2018,9 @@ modelling gap, `UNKNOWN` (`unsupported`) with the input. The solver's
 proof is not checked by a kernel; what makes the engine trustworthy is
 that refutations are replayed, proofs name their models, and the Lean
 engine proves the same contract corpus, so a disagreement is `CONFLICT`.
+Its translation is validated as the Lean engine's is: on every contract
+corpus entry, the emitted definitions must compute what the TypeScript
+computes on inputs drawn from the parameter types.
 Nonlinear arithmetic over doubles, recursion and induction are where the
 solver gives up and Lean takes over; `total` is Lean's alone, since a
 solver does not decide termination. The engine is pinned to one Z3
@@ -2127,7 +2147,8 @@ Engine rules:
   an archive, each to the path the table gives, so the archive chooses no
   path and makes no link; a named entry that is missing, there twice, a
   link or a directory, or that does not match its declared size and
-  checksum, installs nothing. Projects list engines in `eutaxy.config.ts`.
+  checksum, installs nothing. Engines are named per run with
+  `--prover <names>`; there is no configuration file.
 - Split into separate packages later only for a reason, most likely a
   prover engine. Released in lockstep with exact version pins.
 
@@ -2145,7 +2166,11 @@ the verdicts by module. Scenario verdicts stay with `check`, since a
 scenario runs inside workerd under a budget and running all of them is the
 job of the project's test suite, which the regression tests already join.
 A spec file run by itself needs no separate command: `report` on its
-directory is that.
+directory is that. Each module runs in a process of its own under a time
+budget, with what it prints sent to stderr, so a module that logs cannot
+corrupt `--json`, a property that never returns leaves its properties
+`UNKNOWN` instead of hanging the report, and no state carries from one
+module to the next.
 
 `draft` is the first scenario's starting point, and it guesses nothing it
 cannot read. The wrangler config (JSON or JSONC) gives the setup: each D1
@@ -2259,7 +2284,7 @@ word comes from anchors it does not control.
   pick of the next event, the same redelivery rule) and the comparison are
   platform-neutral and live in `engine`; each platform writes only how one
   raw attempt calls its handler and what an attempt's record holds.
-- **Lean kernel**: proofs that pass through a prover adapter are checked by
+- **Lean kernel**: proofs that pass through the Lean engine are checked by
   Lean, not by Eutaxy, so they are independent of Eutaxy's own code.
 
 Self-verification targets, by cost of a bug:
@@ -2283,6 +2308,13 @@ spec file reports. `eutaxy report packages/core/src` runs them at
 `TESTED`, and a test plants bugs in a copy of the core and requires each
 refuted, so the self-check is shown to fail when a checker is wrong.
 
+The enumerator is checked through a model of it: `core` holds a pure
+model of the schedule enumeration (`schedules.ts`), whose claims the Lean
+engine proves, and a test in `engine` drives the real `Enumerator` over
+every choice tree up to a bound and requires exactly the model's
+schedules, in its order. The enumerator carries no spec itself: it is
+stateful, and `engine` may not import `spec`.
+
 Not self-verifiable: binding proxies, globals patching and the workerd/Vitest
 glue (covered by differential testing), and the spec reader (a common-mode
 failure, covered by a corpus of modules with known `SpecIR`; what it reads
@@ -2296,7 +2328,7 @@ is what the TypeScript compiler resolved).
 | False `BOUNDED` from module-level state leaking between runs                    | Two-order detection, downgrade on mismatch                                                |
 | State explosion once Durable Objects and multiple messages arrive               | Partial-order reduction (independent keys commute); explicit bounds in every verdict      |
 | False alarms from impossible Durable Object interleavings                       | Real objects, so the runtime's own gates apply; every violation replayed before reporting |
-| Prover engines are young and churn                                              | Optional adapters, pinned versions, contract corpus, graceful `UNKNOWN`                   |
+| Prover engines are young and churn                                              | Optional engines, pinned versions, contract corpus, graceful `UNKNOWN`                    |
 | Numeric semantics differ between engines and JavaScript                         | Engine-level number model recorded as an assumption; `CONFLICT` when engines disagree     |
 | Cloudflare Vitest integration changes its API again                             | Peer-dep pinned to a tested major; the three assumptions above are tested in CI           |
 
