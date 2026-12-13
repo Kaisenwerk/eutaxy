@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.19.2](https://github.com/Kaisenwerk/eutaxy/compare/v0.19.1...v0.19.2) (2026-12-13)
+
+
+### Bug Fixes
+
+* **deps:** move to the TypeScript 7.1 release candidate ([#55](https://github.com/Kaisenwerk/eutaxy/issues/55)) ([dfc7e8b](https://github.com/Kaisenwerk/eutaxy/commit/dfc7e8b9a3a4287e801ae62b0f4097797afe7b31))
+
 ## [0.19.1](https://github.com/Kaisenwerk/eutaxy/compare/v0.19.0...v0.19.1) (2026-11-25)
 
 
