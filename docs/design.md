@@ -34,7 +34,13 @@ Eutaxy is built the way it asks users to build Workers: a pure core, a thin
 effectful shell, and honest verdicts that say what they rest on.
 - **Functional core, imperative shell.** Scheduling, invariant checking,
   shrinking and verdicts are pure functions over plain data. Effects
-  (bindings, globals, workerd, child processes) live at the edges.
+  (bindings, globals, workerd, child processes) live at the edges: `spec`
+  and `core` read no clock, randomness, timer, I/O or environment, and
+  reach effects only through injected interfaces with seeded or scripted
+  implementations, so a run with the same seed and inputs gives the same
+  trace byte for byte.
+- **Generality is earned.** Nothing is built for a later phase, and an
+  abstraction comes with its second concrete use, not before it.
 - **Own the interfaces, adapt what is young.** Eutaxy owns the spec IR, the
   verdict model, the report schema and its own proof engines. Specs are
   written in TypeScript itself, so the user's own compiler checks them

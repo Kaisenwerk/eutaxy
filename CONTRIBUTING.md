@@ -3,11 +3,13 @@
 Eutaxy is pre-release. Issues and pull requests are welcome; the rules below
 keep the project consistent.
 
-## Rules
+## Design
 
-The development rules live in [CLAUDE.md](CLAUDE.md) and apply to every
-contribution: strict TypeScript, determinism in the core, tests with every
-behaviour change, zero runtime dependencies, one package per concern.
+[docs/design.md](docs/design.md) is the record of what is decided and why:
+determinism in the core, zero runtime dependencies, small packages, and
+what each package may import. A change that alters a decision changes it
+there, with its reason. `pnpm check` holds what a check can: strict
+TypeScript, the lint rules, and the layering.
 
 ## Workflow
 

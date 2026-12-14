@@ -1,5 +1,5 @@
 /**
- * Proves the claim in CLAUDE.md and every package README: a package can only
+ * Proves the claim in docs/design.md and every package README: a package can only
  * import what its package.json declares, because pnpm links only declared
  * workspace dependencies, so an undeclared import does not resolve at all.
  * The TypeScript project references mirror the declared dependencies (for
