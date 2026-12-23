@@ -1702,7 +1702,12 @@ differs from run to run, and the replay check reports it, naming the
 value that differed. Queue
 messages are delivered one at a time; an unacknowledged message is
 redelivered up to `max_retries` (default 3) and within the scenario's
-`maxRedeliveries`, then dead-lettered, which the log records.
+`maxRedeliveries`, then dead-lettered, which the log records. The command
+takes `max_retries` from the wrangler config's consumer of the driven
+queue, and the regression test it writes passes the same limit, so what
+is checked is what the deployed consumer gets. A TOML config is not read
+(the package has no runtime dependency to parse it with), so the check
+says on stderr that the default was used.
 
 The CLI's `check` command generates a test file and invokes the user's
 Vitest, rather than hosting workerd itself. That keeps the CLI free of

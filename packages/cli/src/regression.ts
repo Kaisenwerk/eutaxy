@@ -21,7 +21,7 @@ export interface CloudflareRegressionOptions {
    * replay gets the same, so I/O that finished within it does not time out.
    */
   readonly budgetMs?: number;
-  /** The platform's retry limit, when the scenario was checked with a non-default one. */
+  /** The driven queue's `max_retries`, when the scenario was checked with one that is not the default. */
   readonly maxRetries?: number;
   /** The scenario sets up Durable Objects: pass the Cloudflare test helpers to the platform. */
   readonly durableObjects?: boolean;

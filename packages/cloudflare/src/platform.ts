@@ -57,6 +57,9 @@ import type { WorkerHandler } from "./worker.ts";
 /** A `WorkerEntrypoint` subclass: the Worker's default export when it exposes RPC methods. Its env is its own. */
 export type WorkerEntrypointClass = abstract new (ctx: ExecutionContext, env: never) => object;
 
+/** A queue consumer's max_retries when its config sets none (developers.cloudflare.com/queues/configuration/configure-queues/). */
+export const defaultMaxRetries = 3;
+
 /**
  * What `createCloudflarePlatform` needs: the env and the Worker's default export, the schema per D1
  * binding, and for the bindings that need them the test helpers, the module's exports, the callees and
@@ -73,7 +76,11 @@ export interface CloudflarePlatformOptions {
   readonly handler: WorkerHandler | WorkerEntrypointClass;
   /** Schema SQL per D1 binding named in the scenario's setup. */
   readonly schemas: Readonly<Record<string, string>>;
-  /** The consumer's max_retries, a whole number that is not negative; Cloudflare's default, 3, when it sets none. */
+  /**
+   * The consumer's max_retries, a whole number that is not negative; Cloudflare's default, 3, when it
+   * sets none. `eutaxy check` passes the one in the wrangler config; a test that creates the platform
+   * itself passes its own.
+   */
   readonly maxRetries?: number;
   /**
    * The Cloudflare Vitest plugin's test helpers (`import * as helpers from
@@ -150,7 +157,7 @@ export function createCloudflarePlatform(options: CloudflarePlatformOptions): Pl
   const aliases = options.aliases ?? {};
   /** The name a binding is known by: itself, or the name it is an alias of. */
   const canonical = (name: string): string => aliases[name] ?? name;
-  const maxRetries = options.maxRetries ?? 3;
+  const maxRetries = options.maxRetries ?? defaultMaxRetries;
   // The redelivery rule takes no limit that is not whole or is negative; this says so by the option's name.
   if (!(Number.isInteger(maxRetries) && maxRetries >= 0))
     throw new Error("maxRetries must be a non-negative integer");
