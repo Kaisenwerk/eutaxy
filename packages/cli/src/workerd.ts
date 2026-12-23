@@ -10,6 +10,7 @@ import {
   check,
   createCloudflarePlatform,
   type DurableObjectTestHelpers,
+  defaultMaxRetries,
   type WorkerHandler,
 } from "@eutaxy/cloudflare";
 import type { ScenarioSpec, SpecVerdict } from "@eutaxy/core";
@@ -43,6 +44,8 @@ export interface CheckTransport {
   >;
   /** The aliases the platform ran with, for the regression test. */
   readonly aliases?: Readonly<Record<string, string>>;
+  /** The driven queue's `max_retries`, when it is not the default, for the regression test. */
+  readonly maxRetries?: number;
   readonly observed?: readonly { readonly module: string; readonly functions: readonly string[] }[];
 }
 
@@ -174,6 +177,8 @@ export interface WorkerdCheckInput {
   readonly extraSql?: Readonly<Record<string, string>>;
   /** Qualified binding names that are aliases of the caller's bindings (shared resources). */
   readonly aliases?: Readonly<Record<string, string>>;
+  /** The `max_retries` the wrangler config's consumers set, by queue; the driven queue's is used. */
+  readonly queueRetries?: Readonly<Record<string, number>>;
   readonly seed: string;
   readonly maxRuns?: number;
   readonly budgetMs?: number;
@@ -191,6 +196,10 @@ export async function checkInWorkerd(input: WorkerdCheckInput): Promise<CheckTra
     string,
     unknown
   >;
+  // An own property only: a queue may be named "constructor".
+  const queueRetries = new Map(Object.entries(input.queueRetries ?? {}));
+  const maxRetries =
+    scenario.drive.kind === "queue" ? queueRetries.get(String(scenario.drive["queue"])) : undefined;
   const platform = createCloudflarePlatform({
     env: input.env,
     handler: worker.default,
@@ -199,6 +208,7 @@ export async function checkInWorkerd(input: WorkerdCheckInput): Promise<CheckTra
     exports: worker,
     ...(input.callees === undefined ? {} : { callees: input.callees }),
     ...(input.aliases === undefined ? {} : { aliases: input.aliases }),
+    ...(maxRetries === undefined ? {} : { maxRetries }),
   });
   const { selected, specErrors } = await selectSpecModules(
     scenario,
@@ -225,6 +235,7 @@ export async function checkInWorkerd(input: WorkerdCheckInput): Promise<CheckTra
           ),
         }),
     ...(input.aliases === undefined ? {} : { aliases: input.aliases }),
+    ...(maxRetries === undefined || maxRetries === defaultMaxRetries ? {} : { maxRetries }),
   };
   if (specErrors.length > 0) return { report: null, specErrors, ...transportBase };
   const observers = selected.map((m) => observeCore(m.namespace, m.names));

@@ -38,7 +38,11 @@ import { isD1 } from "./d1.ts";
 import type { DurableObjectTestHelpers } from "./durable-objects.ts";
 import { requestFor } from "./http.ts";
 import { isDurableObjectNamespace } from "./object-access.ts";
-import { type CloudflarePlatformOptions, createCloudflarePlatform } from "./platform.ts";
+import {
+  type CloudflarePlatformOptions,
+  createCloudflarePlatform,
+  defaultMaxRetries,
+} from "./platform.ts";
 import { cloneJson } from "./queues.ts";
 import { isR2 } from "./r2.ts";
 import { callMethod, describeError, entrypointClass } from "./rpc.ts";
@@ -514,7 +518,7 @@ async function rawSide(
   const handlers: WorkerHandler = typeof options.handler === "function" ? {} : options.handler;
   const attempts = await rawRun<AttemptRecord>(spec, {
     events: driveEvents(drive),
-    limit: drive.kind === "queue" ? (options.maxRetries ?? 3) : drive.retries,
+    limit: drive.kind === "queue" ? (options.maxRetries ?? defaultMaxRetries) : drive.retries,
     install: (ctx) => {
       const counted = countingEnv(env, ctx);
       switch (drive.kind) {

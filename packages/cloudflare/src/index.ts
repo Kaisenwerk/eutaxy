@@ -15,6 +15,7 @@ export type { DurableObjectTestHelpers } from "./durable-objects.ts";
 export {
   type CloudflarePlatformOptions,
   createCloudflarePlatform,
+  defaultMaxRetries,
   type WorkerEntrypointClass,
 } from "./platform.ts";
 export {

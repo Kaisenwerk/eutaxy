@@ -41,7 +41,8 @@ Messages are delivered one at a time, one invocation per delivery attempt.
 Per-message `ack()` and `retry()` and batch `ackAll()` and `retryAll()`
 are effects; the first decision per message wins. A crash mid-batch
 redelivers every unacknowledged message, up to the consumer's `max_retries`
-(default 3) and the scenario's `maxRedeliveries`, then dead-letters it.
+(from a JSON or JSONC wrangler config; default 3) and the scenario's
+`maxRedeliveries`, then dead-letters it.
 `message.timestamp` is the virtual time at delivery.
 
 ### Inbound requests

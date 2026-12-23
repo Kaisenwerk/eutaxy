@@ -2,7 +2,8 @@
  * Wrangler config reading, one copy for `check` and `draft`: JSON and JSONC
  * parsing, the bindings a config declares, and the rules that name their
  * resources (a D1 database's id, an R2 bucket's name, a KV namespace's id,
- * which Durable Object classes are SQLite-backed). Only JSON and JSONC are
+ * which Durable Object classes are SQLite-backed), and how often its queue
+ * consumers have a message redelivered. Only JSON and JSONC are
  * read; a TOML config is refused.
  */
 
@@ -111,6 +112,26 @@ export function sqliteClasses(config: Record<string, unknown>): Set<string> {
     for (const c of strings(m["deleted_classes"])) sqlite.delete(c);
   }
   return sqlite;
+}
+
+/**
+ * The `max_retries` a config's queue consumers set, by queue; a consumer that sets none is not in it.
+ * Throws for one that is not a whole number or is negative: no message is redelivered that often.
+ */
+export function consumerRetries(config: Record<string, unknown>): Record<string, number> {
+  const queues = config["queues"] as { consumers?: unknown } | undefined;
+  const retries: Record<string, number> = {};
+  for (const c of list(queues?.consumers)) {
+    const limit = c["max_retries"];
+    if (limit === undefined) continue;
+    const queue = str(c["queue"]);
+    if (typeof limit !== "number" || !Number.isInteger(limit) || limit < 0)
+      throw new Error(
+        `the consumer of queue ${JSON.stringify(queue)} has max_retries ${JSON.stringify(limit)}, which must be a non-negative integer`,
+      );
+    retries[queue] = limit;
+  }
+  return retries;
 }
 
 /** The bindings a wrangler config declares, each resource named by the rules above. */

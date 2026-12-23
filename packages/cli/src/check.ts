@@ -58,6 +58,7 @@ import {
 } from "./specs.ts";
 import { strayErrors, strayNote, unhandledErrorsFile, vitestFailure } from "./vitest-failure.ts";
 import type { CheckTransport } from "./workerd.ts";
+import { consumerRetries, readWranglerConfig } from "./wrangler.ts";
 
 export interface CheckOptions {
   readonly scenario: string;
@@ -321,6 +322,22 @@ export async function runCheck(o: CheckOptions): Promise<number> {
     );
     return exitCodes.error;
   }
+  // How often the config has a queue's message redelivered. One that cannot be read (TOML) leaves the
+  // default, which a check that drives a queue then says.
+  let queueRetries: Record<string, number> = {};
+  let configUnread: string | undefined;
+  let config: Record<string, unknown> = {};
+  try {
+    config = readWranglerConfig(wrangler);
+  } catch (err) {
+    configUnread = err instanceof Error ? err.message : String(err);
+  }
+  try {
+    queueRetries = consumerRetries(config);
+  } catch (err) {
+    o.stderr(`${basename(wrangler)}: ${err instanceof Error ? err.message : String(err)}\n`);
+    return exitCodes.error;
+  }
   try {
     callees = calleeSteps(loaded?.setup ?? []).map((step) => readCalleeConfig(step, dir));
   } catch (err) {
@@ -388,6 +405,7 @@ export async function runCheck(o: CheckOptions): Promise<number> {
             }),
         ...(sqlImports.length === 0 ? {} : { sqlImports }),
         ...(Object.keys(isolate.aliases).length === 0 ? {} : { aliases: isolate.aliases }),
+        queueRetries,
       }),
     );
     // Read through the TypeScript compiler, which is loaded only once a spec file is found: a
@@ -461,6 +479,10 @@ export async function runCheck(o: CheckOptions): Promise<number> {
     }
     // Told first, so the errors are seen whatever the check goes on to say, an error of its own included.
     if (stray !== undefined) o.stderr(strayNote(stray));
+    if (configUnread !== undefined && transport.drive?.kind === "queue")
+      o.stderr(
+        `the queue consumer's max_retries was not read, so a message is redelivered up to Cloudflare's default: ${configUnread}\n`,
+      );
     if (transport.specErrors && transport.specErrors.length > 0) {
       for (const e of transport.specErrors)
         o.stderr(`${e.module}${e.line > 0 ? `:${e.line}` : ""}: ${e.message}\n`);
@@ -540,6 +562,7 @@ export async function runCheck(o: CheckOptions): Promise<number> {
             }),
         ...(Object.keys(env).length === 0 ? {} : { envBindings: Object.keys(env) }),
         ...(o.budgetMs === undefined ? {} : { budgetMs: o.budgetMs }),
+        ...(transport.maxRetries === undefined ? {} : { maxRetries: transport.maxRetries }),
         ...(needsObjectHelpers(transport.setup) ? { durableObjects: true } : {}),
         ...(transport.setup.some((s) => s.kind === "workflow") ||
         (transport.drive?.kind === "rpc" && transport.drive["entrypoint"] !== undefined)

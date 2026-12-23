@@ -40,8 +40,14 @@ A scenario has one drive: the events that invoke the Worker.
 Drives the Worker's `queue()` handler with these messages, one invocation
 per delivery attempt. Delivery is at least once, as Cloudflare Queues
 documents: a message neither acknowledged nor retried is redelivered up to
-the consumer's `max_retries` (from the wrangler config, default 3) and the
-scenario's `maxRedeliveries`, then dead-lettered, which the log records.
+the consumer's `max_retries` and the scenario's `maxRedeliveries`, then
+dead-lettered, which the log records.
+
+`eutaxy check` reads `max_retries` from the wrangler config's consumer of
+that queue; a consumer that sets none has Cloudflare's default, 3. Only a
+JSON or JSONC config is read: with a TOML one the default is used, and the
+check says so. A test that calls `createCloudflarePlatform` itself passes
+the limit as `maxRetries`.
 
 ```ts
 const payments = queue("payments", [

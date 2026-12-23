@@ -25,6 +25,14 @@ describe("generated check test", () => {
     );
   });
 
+  test("passes the consumers' max_retries by queue, when the config sets any", () => {
+    const g = { seed: "s", scenarioImport: "../x.sim.ts" };
+    expect(checkTestSource({ ...g, queueRetries: { jobs: 0, mail: 5 } })).toContain(
+      'specEntries, queueRetries: {"jobs":0,"mail":5}, seed:',
+    );
+    expect(checkTestSource({ ...g, queueRetries: {} })).not.toContain("queueRetries");
+  });
+
   test("passes the time budget through when one is given", () => {
     const src = checkTestSource({ seed: "s", budgetMs: 60_000, scenarioImport: "../x.sim.ts" });
     expect(src).toContain('seed: "s", budgetMs: 60000 });');
