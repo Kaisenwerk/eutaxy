@@ -1,6 +1,6 @@
 {
   "name": "eutaxy-workspace",
-  "version": "0.19.2",
+  "version": "0.19.3",
   "private": true,
   "type": "module",
   "packageManager": "pnpm@12.15.0",
