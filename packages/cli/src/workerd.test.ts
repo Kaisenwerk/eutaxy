@@ -147,6 +147,21 @@ describe("checkInWorkerd", () => {
     expect(transport.specErrors).toBeUndefined();
   });
 
+  test("redelivers by the driven queue's max_retries, and by the default when only other queues set one", async () => {
+    const limit = async (queue: string) =>
+      (
+        await checkInWorkerd({
+          ...input,
+          scenario: { ...scenario, drive: { ...scenario.drive, queue } },
+          queueRetries: { mail: 5 },
+        })
+      ).maxRetries;
+    expect(await limit("mail")).toBe(5);
+    expect(await limit("q")).toBeUndefined();
+    // A queue may have the name of something every object inherits.
+    expect(await limit("constructor")).toBeUndefined();
+  });
+
   test("returns the spec errors instead of a report, without running the check", async () => {
     let loaded = 0;
     const transport = await checkInWorkerd({

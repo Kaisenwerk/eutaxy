@@ -196,10 +196,10 @@ export async function checkInWorkerd(input: WorkerdCheckInput): Promise<CheckTra
     string,
     unknown
   >;
+  // An own property only: a queue may be named "constructor".
+  const queueRetries = new Map(Object.entries(input.queueRetries ?? {}));
   const maxRetries =
-    scenario.drive.kind === "queue"
-      ? input.queueRetries?.[String(scenario.drive["queue"])]
-      : undefined;
+    scenario.drive.kind === "queue" ? queueRetries.get(String(scenario.drive["queue"])) : undefined;
   const platform = createCloudflarePlatform({
     env: input.env,
     handler: worker.default,
