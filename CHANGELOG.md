@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.19.3](https://github.com/Kaisenwerk/eutaxy/compare/v0.19.2...v0.19.3) (2026-12-23)
+
+
+### Bug Fixes
+
+* **cli:** redeliver by the config's max_retries ([#93](https://github.com/Kaisenwerk/eutaxy/issues/93)) ([93dd1bb](https://github.com/Kaisenwerk/eutaxy/commit/93dd1bb874306cc4e243b382f53c741b4df14bd3))
+* **deps:** move to TypeScript 7.1.2 ([#90](https://github.com/Kaisenwerk/eutaxy/issues/90)) ([475ebd6](https://github.com/Kaisenwerk/eutaxy/commit/475ebd6ee0dfafc647444f5b2816300cc74743f8))
+
 ## [0.19.2](https://github.com/Kaisenwerk/eutaxy/compare/v0.19.1...v0.19.2) (2026-12-13)
 
 
