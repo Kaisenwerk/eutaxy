@@ -95,8 +95,8 @@ writes fails until the insert is idempotent.
 pnpm add -D eutaxy vitest @cloudflare/vitest-plugin
 ```
 
-Eutaxy needs Node 24. Specs and proofs also need TypeScript 7.1
-(`typescript@7.1.1-rc` until its release); a project that only checks
-scenarios needs no TypeScript installed. It has no runtime dependencies; the prover
+Eutaxy needs Node 24. Specs and proofs also need TypeScript 7.1.2
+or later; a project that only checks scenarios needs no TypeScript
+installed. It has no runtime dependencies; the prover
 toolchains (Lean 4, Z3) are optional. Continue with
 [Getting started](/guide/getting-started).
